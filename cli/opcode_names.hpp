@@ -1,0 +1,37 @@
+// Mnemonics from debug.cpp, under repository Snes9x LICENSE.
+static const char	*S9xMnemonics[256] =
+{
+	"BRK", "ORA", "COP", "ORA", "TSB", "ORA", "ASL", "ORA",
+	"PHP", "ORA", "ASL", "PHD", "TSB", "ORA", "ASL", "ORA",
+	"BPL", "ORA", "ORA", "ORA", "TRB", "ORA", "ASL", "ORA",
+	"CLC", "ORA", "INC", "TCS", "TRB", "ORA", "ASL", "ORA",
+	"JSR", "AND", "JSL", "AND", "BIT", "AND", "ROL", "AND",
+	"PLP", "AND", "ROL", "PLD", "BIT", "AND", "ROL", "AND",
+	"BMI", "AND", "AND", "AND", "BIT", "AND", "ROL", "AND",
+	"SEC", "AND", "DEC", "TSC", "BIT", "AND", "ROL", "AND",
+	"RTI", "EOR", "WDM", "EOR", "MVP", "EOR", "LSR", "EOR",
+	"PHA", "EOR", "LSR", "PHK", "JMP", "EOR", "LSR", "EOR",
+	"BVC", "EOR", "EOR", "EOR", "MVN", "EOR", "LSR", "EOR",
+	"CLI", "EOR", "PHY", "TCD", "JMP", "EOR", "LSR", "EOR",
+	"RTS", "ADC", "PER", "ADC", "STZ", "ADC", "ROR", "ADC",
+	"PLA", "ADC", "ROR", "RTL", "JMP", "ADC", "ROR", "ADC",
+	"BVS", "ADC", "ADC", "ADC", "STZ", "ADC", "ROR", "ADC",
+	"SEI", "ADC", "PLY", "TDC", "JMP", "ADC", "ROR", "ADC",
+	"BRA", "STA", "BRL", "STA", "STY", "STA", "STX", "STA",
+	"DEY", "BIT", "TXA", "PHB", "STY", "STA", "STX", "STA",
+	"BCC", "STA", "STA", "STA", "STY", "STA", "STX", "STA",
+	"TYA", "STA", "TXS", "TXY", "STZ", "STA", "STZ", "STA",
+	"LDY", "LDA", "LDX", "LDA", "LDY", "LDA", "LDX", "LDA",
+	"TAY", "LDA", "TAX", "PLB", "LDY", "LDA", "LDX", "LDA",
+	"BCS", "LDA", "LDA", "LDA", "LDY", "LDA", "LDX", "LDA",
+	"CLV", "LDA", "TSX", "TYX", "LDY", "LDA", "LDX", "LDA",
+	"CPY", "CMP", "REP", "CMP", "CPY", "CMP", "DEC", "CMP",
+	"INY", "CMP", "DEX", "WAI", "CPY", "CMP", "DEC", "CMP",
+	"BNE", "CMP", "CMP", "CMP", "PEI", "CMP", "DEC", "CMP",
+	"CLD", "CMP", "PHX", "STP", "JML", "CMP", "DEC", "CMP",
+	"CPX", "SBC", "SEP", "SBC", "CPX", "SBC", "INC", "SBC",
+	"INX", "SBC", "NOP", "XBA", "CPX", "SBC", "INC", "SBC",
+	"BEQ", "SBC", "SBC", "SBC", "PEA", "SBC", "INC", "SBC",
+	"SED", "SBC", "PLX", "XCE", "JSR", "SBC", "INC", "SBC"
+};
+

@@ -1,0 +1,9 @@
+{
+  "description": "Deterministic boot/start-screen experiment; no claim of gameplay-rule discovery",
+  "config": {"snes9x_region": "auto", "snes9x_overscan": "auto"},
+  "setup": [{"frames": 180, "buttons": []}],
+  "branches": {
+    "press-start": [{"frames": 2, "buttons": ["START"]}, {"frames": 88, "buttons": []}],
+    "no-input-control": [{"frames": 90, "buttons": []}]
+  }
+}

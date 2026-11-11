@@ -1,3 +1,6 @@
+# Local Windows SDK dependencies and build/package output
+/build-windows/
+
 # Files that can arise when using snes9x
 win32/snes9x.conf
 win32/Valid.Ext

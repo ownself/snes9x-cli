@@ -12,6 +12,9 @@
 #include "fxemu.h"
 #include "snapshot.h"
 #include "movie.h"
+#ifdef SNES9X_AGENT_DEBUG
+#include "cli/debug_hooks.h"
+#endif
 #ifdef DEBUGGER
 #include "debug.h"
 #include "missing.h"
@@ -135,6 +138,9 @@ void S9xMainLoop (void)
 		{
 			break;
 		}
+#ifdef SNES9X_AGENT_DEBUG
+        if (AgentBeforeInstruction()) break;
+#endif
 		if (CPU.WaitingForInterrupt)
 		{
 			CPU.Cycles += ONE_CYCLE;

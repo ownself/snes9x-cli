@@ -317,8 +317,14 @@ inline uint16 S9xGetWord (uint32 Address, enum s9xwrap_t w = WRAP_NONE)
 	}
 }
 
+#ifdef SNES9X_AGENT_DEBUG
+#include "cli/debug_hooks.h"
+#endif
 inline void S9xSetByte (uint8 Byte, uint32 Address)
 {
+#ifdef SNES9X_AGENT_DEBUG
+    AgentBeforeWrite(Address, Byte, 1);
+#endif
 	int		block = (Address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8	*SetAddress = Memory.WriteMap[block];
 	int32	speed = memory_speed(Address);
@@ -465,6 +471,9 @@ inline void S9xSetWord (uint16 Word, uint32 Address, enum s9xwrap_t w = WRAP_NON
 
 	if (SetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
+#ifdef SNES9X_AGENT_DEBUG
+        AgentBeforeWrite(Address, Word, 2);
+#endif
 		WRITE_WORD(SetAddress + (Address & 0xffff), Word);
 		addCyclesInMemoryAccess_x2;
 		return;
