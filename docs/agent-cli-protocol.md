@@ -26,6 +26,7 @@ stdin/stdout 为 UTF-8 JSONL，stderr 为日志。一次请求返回一次响应
 | emulation.reset | 重置、清除输入与截图缓存，frame=0 |
 | input.set | port：1 或 2（默认 1），buttons：按钮名数组；替换该端口全部输入，持续到下次设置；空数组释放 |
 | video.capture | path，format：png（默认）或 rgb；返回尺寸与原始 RGB 像素 SHA-256；未生成帧返回 NO_FRAME |
+| audio.capture | path、frames（1～3600）、overwrite（默认 false）；按当前输入推进指定模拟帧，导出立体声 16 位 PCM WAV；返回 frame、frames_executed、sample_rate、channels 和 sample_frames。需 capabilities.audio_capture=true |
 | state.save / state.load | path；自定义 CBOR 状态封装，包含核心状态、ROM 哈希、配置、输入、帧号及 RGB 帧缓存 |
 | config.get | 返回固定/可调选项及策略 |
 | config.set | key、value；仅未加载 ROM 时允许。snes9x_region=auto/ntsc/pal，snes9x_overscan=auto/enabled/disabled |

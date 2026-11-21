@@ -587,8 +587,14 @@ static inline void REGISTER_2122 (uint8 Byte)
 	PPU.CGFLIP ^= 1;
 }
 
+#ifdef SNES9X_AGENT_DEBUG
+#include "cli/debug_hooks.h"
+#endif
 static inline void REGISTER_2180 (uint8 Byte)
 {
+#ifdef SNES9X_AGENT_DEBUG
+    AgentBeforeWRAMWrite(Memory.RAM + PPU.WRAM, Byte, AgentPPUBus, true);
+#endif
 	Memory.RAM[PPU.WRAM++] = Byte;
 	PPU.WRAM &= 0x1ffff;
 }

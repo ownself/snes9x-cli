@@ -8,7 +8,8 @@ struct AgentDebugState {
     bool running=false, trace=false, skip_once=false;
     uint64_t remaining=0, executed=0;
     uint32_t current_pc=0, skip_pc=0, watch_start=0, watch_end=0;
-    bool watch=false, condition=false;
+    bool watch=false, condition=false, wram_watch=false;
+    uint32_t wram_start=0, wram_end=0;
     uint32_t condition_address=0;
     uint8_t condition_value=0;
     size_t trace_limit=256;
@@ -19,6 +20,27 @@ struct AgentDebugState {
     std::deque<json> records;
 };
 static AgentDebugState debugger;
+bool AgentInstructionActive=false;
+unsigned AgentPPUBus=0xffffffff;
+void AgentBeforeWRAMWrite(const unsigned char* destination,unsigned value,unsigned bus,bool port) {
+    if(!debugger.running || !debugger.wram_watch || !debugger.reason.empty())return;
+    auto p=reinterpret_cast<uintptr_t>(destination), base=reinterpret_cast<uintptr_t>(Memory.RAM);
+    if(p<base || p-base>=sizeof(Memory.RAM))return;
+    auto offset=p-base;
+    if(offset<debugger.wram_start || offset>debugger.wram_end)return;
+    const char* source=CPU.InHDMA ? "hdma" : (CPU.InDMA ? "dma" : "cpu");
+    bool attributed=AgentInstructionActive && !CPU.InHDMA;
+    json actual_bus=bus<=0xffffff ? json(bus&0xffffff) : json(nullptr);
+    if(port && CPU.InDMAorHDMA)actual_bus=0x2180;
+    debugger.reason="write_watchpoint";
+    debugger.hit={{"space","wram"},{"offset",offset},{"old",*destination},{"new",value&255},
+        {"source",source},{"path",port?"wram_port":"direct"},{"bus_address",actual_bus},
+        {"instruction_pc",attributed?json(debugger.current_pc):json(nullptr)},
+        {"context_pc",Registers.PBPC&0xffffff},{"pc_kind",attributed?"instruction":"event_context"},
+        {"channel",CPU.InDMAorHDMA?json(CPU.CurrentDMAorHDMAChannel):json(nullptr)},
+        {"timing","captured_before_write_stopped_at_next_debug_check"}};
+    if(port)debugger.hit["port_address"]=0x2180;
+}
 static uint8_t* safe_pointer(uint32_t address,bool write=false) {
     address&=0xffffff;auto* base=(write?Memory.WriteMap:Memory.Map)[address>>MEMMAP_SHIFT];
     if(reinterpret_cast<uintptr_t>(base)>=CMemory::MAP_LAST) {
@@ -75,7 +97,7 @@ void AgentBeforeWrite(unsigned address,unsigned value,unsigned size) {
         debugger.reason="write_watchpoint";debugger.hit={{"address",a},{"old",*p},{"new",(value>>(8*i))&255},{"instruction_pc",debugger.current_pc},{"source","cpu"},{"timing","captured_before_write_stopped_after_instruction"}};return;
     }
 }
-static void clear_debug_runtime() {debugger.running=false;debugger.reason.clear();debugger.hit=nullptr;debugger.records.clear();debugger.skip_once=false;}
+static void clear_debug_runtime() {AgentInstructionActive=false;AgentPPUBus=0xffffffff;debugger.running=false;debugger.reason.clear();debugger.hit=nullptr;debugger.records.clear();debugger.skip_once=false;}
 static json debug_command(const std::string& cmd,const json& q) {
     require_rom();
     if(cmd=="debug.registers")return registers_json();
@@ -86,13 +108,22 @@ static json debug_command(const std::string& cmd,const json& q) {
             auto w=q.at("watch");candidate.watch=!w.is_null();
             if(candidate.watch){candidate.watch_start=uint32_t(bounded(w,"start",0xffffff));candidate.watch_end=uint32_t(bounded(w,"end",0xffffff));if(candidate.watch_start>candidate.watch_end)throw Error("OUT_OF_RANGE","Invalid watch range");}
         }
+        if(q.contains("wram_watch")) {
+            const auto& w=q.at("wram_watch");candidate.wram_watch=!w.is_null();
+            if(candidate.wram_watch){
+                if(!w.is_object() || !w.contains("start") || !w.contains("end"))throw Error("INVALID_ARGUMENT","wram_watch requires start and end");
+                candidate.wram_start=uint32_t(bounded(w,"start",0x1ffff));
+                candidate.wram_end=uint32_t(bounded(w,"end",0x1ffff));
+                if(candidate.wram_start>candidate.wram_end)throw Error("OUT_OF_RANGE","Invalid WRAM watch range");
+            }
+        }
         if(q.contains("condition")) {
             const auto& c=q.at("condition");candidate.condition=!c.is_null();
             if(candidate.condition){candidate.condition_address=uint32_t(bounded(c,"address",0xffffff));candidate.condition_value=uint8_t(bounded(c,"value",255));if(!safe_pointer(candidate.condition_address))throw Error("UNOBSERVABLE_ADDRESS","Condition requires safe physical mapping");}
         }
         candidate.trace=q.value("trace",candidate.trace);candidate.trace_limit=size_t(bounded(q,"trace_limit",10000,candidate.trace_limit));if(!candidate.trace_limit)throw Error("OUT_OF_RANGE","trace_limit must be positive");
         candidate.trace_start=uint32_t(bounded(q,"trace_start",0xffffff,candidate.trace_start));candidate.trace_end=uint32_t(bounded(q,"trace_end",0xffffff,candidate.trace_end));if(candidate.trace_start>candidate.trace_end)throw Error("OUT_OF_RANGE","Invalid trace range");
-        debugger=candidate;return {{"breakpoints",debugger.breakpoints},{"watch",debugger.watch},{"trace_limit",debugger.trace_limit},{"watch_coverage","CPU S9xSetByte and direct-memory S9xSetWord; excludes DMA/HDMA, PPU ports and special-chip/SRAM word paths"}};
+        debugger=candidate;return {{"breakpoints",debugger.breakpoints},{"watch",debugger.watch},{"wram_watch",debugger.wram_watch?json{{"start",debugger.wram_start},{"end",debugger.wram_end}}:json(nullptr)},{"wram_watch_coverage","CPU direct/mirrors, WRAM port, DMA/HDMA; first hit only, next debug check stop"},{"trace_limit",debugger.trace_limit},{"watch_coverage","CPU S9xSetByte and direct-memory S9xSetWord; excludes DMA/HDMA, PPU ports and special-chip/SRAM word paths"}};
     }
     if(cmd=="debug.disassemble") {
         auto address=uint32_t(bounded(q,"address",0xffffff,Registers.PBPC&0xffffff));auto count=bounded(q,"count",256,1);

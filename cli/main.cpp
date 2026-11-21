@@ -67,8 +67,15 @@ static int16_t input(unsigned port, unsigned device, unsigned, unsigned id) {
     if(id==RETRO_DEVICE_ID_JOYPAD_MASK) return int16_t(buttons[port]);
     return id<16 ? (buttons[port]>>id)&1 : 0;
 }
-static size_t audio(const int16_t*, size_t count) { return count; }
-static void audio_single(int16_t, int16_t) {}
+static std::vector<int16_t>* captured_audio = nullptr;
+static size_t audio(const int16_t* samples, size_t count) {
+    if (captured_audio && count) captured_audio->insert(captured_audio->end(), samples, samples + count * 2);
+    return count;
+}
+static void audio_single(int16_t left, int16_t right) {
+    const int16_t samples[] = {left, right};
+    audio(samples, 1);
+}
 struct Error : std::runtime_error { std::string code; Error(std::string c,std::string m):runtime_error(m),code(c){} };
 #include "files.hpp"
 static void require_rom() { if(!loaded) throw Error("NO_ROM","Load a ROM first"); }
@@ -89,6 +96,7 @@ static uint64_t bounded(const json& q,const char* key,uint64_t max,uint64_t fall
     auto n=v.get<uint64_t>();if(n>max)throw Error("OUT_OF_RANGE",std::string(key)+" exceeds limit");return n;
 }
 #include "debugger.hpp"
+#include "audio_capture.hpp"
 static bool read_request(std::string& line,bool& oversized) {
     line.clear();oversized=false;char c;bool any=false;
     while(std::cin.get(c)){any=true;if(c=='\n')break;if(line.size()<1024*1024)line+=c;else oversized=true;}
@@ -98,7 +106,8 @@ static json execute(const json& q, bool& quit) {
     const auto cmd=q.at("command").get<std::string>();
     if(cmd=="status") return status();
     if(cmd.rfind("debug.",0)==0 || cmd=="address.resolve" || cmd=="memory.write")return debug_command(cmd,q);
-    if(cmd=="capabilities") return {{"protocol_version",1},{"version","0.2.0"},{"commands",{"status","capabilities","rom.load","emulation.step","emulation.reset","input.set","video.capture","state.save","state.load","config.get","config.set","memory.read","memory.export","sram.save","sram.load","debug.registers","debug.configure","debug.disassemble","debug.run","address.resolve","memory.write","quit"}},{"memory_spaces",{{"wram",131072},{"vram",65536},{"cgram",512},{"oam",544},{"sram",loaded?retro_get_memory_size(RETRO_MEMORY_SAVE_RAM):0}}},{"max_step_frames",36000}};
+    if(cmd=="capabilities") return {{"protocol_version",1},{"version","0.4.0"},{"physical_wram_watch",true},{"audio_capture",true},{"commands",{"status","capabilities","rom.load","emulation.step","emulation.reset","input.set","video.capture","audio.capture","state.save","state.load","config.get","config.set","memory.read","memory.export","sram.save","sram.load","debug.registers","debug.configure","debug.disassemble","debug.run","address.resolve","memory.write","quit"}},{"memory_spaces",{{"wram",131072},{"vram",65536},{"cgram",512},{"oam",544},{"sram",loaded?retro_get_memory_size(RETRO_MEMORY_SAVE_RAM):0}}},{"max_step_frames",36000}};
+    if(cmd=="audio.capture") return capture_audio(q);
     if(cmd=="config.get")return {{"options",options},{"policy","Changes only before loading a ROM"}};
     if(cmd=="config.set") {
         if(loaded)throw Error("INVALID_STATE","Change configuration before loading a ROM");

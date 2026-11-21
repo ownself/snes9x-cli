@@ -149,6 +149,9 @@ void S9xMainLoop (void)
 		}
 		else
 		{
+#ifdef SNES9X_AGENT_DEBUG
+            AgentInstructionActive = true;
+#endif
 			uint8				Op;
 			struct	SOpcodes	*Opcodes;
 
@@ -184,6 +187,9 @@ void S9xMainLoop (void)
 
 			Registers.PCw++;
 			(*Opcodes[Op].S9xOpcode)();
+#ifdef SNES9X_AGENT_DEBUG
+            AgentInstructionActive = false;
+#endif
 		}
 
 		if (Settings.SA1)

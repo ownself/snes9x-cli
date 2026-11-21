@@ -9,12 +9,14 @@ def main():
     parser=argparse.ArgumentParser()
     root=Path(__file__).resolve().parents[1]
     parser.add_argument('--rom',required=True,type=Path)
+    parser.add_argument('--exe',type=Path,default=root/'build-windows/cli/Release/snes9x-cli.exe')
+    parser.add_argument('--out',type=Path,default=root/'build-windows/debug-tests')
     args=parser.parse_args()
-    out=root/'build-windows/debug-tests'
+    out=args.out
     out.mkdir(exist_ok=True,parents=True)
     evidence=[]
     with (out/'core.log').open('w') as log:
-        cli=AgentClient(root/'build-windows/cli/Release/snes9x-cli.exe',log)
+        cli=AgentClient(args.exe.resolve(),log)
         def call(cmd,**kw):
             r=cli.call(cmd,**kw);evidence.append({'command':cmd,'result':r});return r
         try:

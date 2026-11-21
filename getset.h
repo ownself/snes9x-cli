@@ -320,6 +320,13 @@ inline uint16 S9xGetWord (uint32 Address, enum s9xwrap_t w = WRAP_NONE)
 #ifdef SNES9X_AGENT_DEBUG
 #include "cli/debug_hooks.h"
 #endif
+inline void S9xSetPPUWithBus (uint8 Byte, uint32 Address)
+{
+#ifdef SNES9X_AGENT_DEBUG
+    AgentPPUBusScope scope(Address);
+#endif
+    S9xSetPPU(Byte, Address & 0xffff);
+}
 inline void S9xSetByte (uint8 Byte, uint32 Address)
 {
 #ifdef SNES9X_AGENT_DEBUG
@@ -331,7 +338,10 @@ inline void S9xSetByte (uint8 Byte, uint32 Address)
 
 	if (SetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
-		*(SetAddress + (Address & 0xffff)) = Byte;
+		#ifdef SNES9X_AGENT_DEBUG
+        AgentBeforeWRAMWrite(SetAddress + (Address & 0xffff), Byte, Address);
+#endif
+        *(SetAddress + (Address & 0xffff)) = Byte;
 		addCyclesInMemoryAccess;
 		return;
 	}
@@ -347,7 +357,7 @@ inline void S9xSetByte (uint8 Byte, uint32 Address)
 			if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100)
 				return;
 
-			S9xSetPPU(Byte, Address & 0xffff);
+			S9xSetPPUWithBus(Byte, Address);
 			addCyclesInMemoryAccess;
 			return;
 
@@ -473,6 +483,10 @@ inline void S9xSetWord (uint16 Word, uint32 Address, enum s9xwrap_t w = WRAP_NON
 	{
 #ifdef SNES9X_AGENT_DEBUG
         AgentBeforeWrite(Address, Word, 2);
+        auto* destination=SetAddress + (Address & 0xffff);
+        unsigned first=o ? 1 : 0;
+        AgentBeforeWRAMWrite(destination+first, Word>>(8*first), Address+first);
+        AgentBeforeWRAMWrite(destination+(1-first), Word>>(8*(1-first)), Address+(1-first));
 #endif
 		WRITE_WORD(SetAddress + (Address & 0xffff), Word);
 		addCyclesInMemoryAccess_x2;
@@ -503,25 +517,25 @@ inline void S9xSetWord (uint16 Word, uint32 Address, enum s9xwrap_t w = WRAP_NON
 			if (CPU.InDMAorHDMA)
 			{
 				if ((Address & 0xff00) != 0x2100)
-					S9xSetPPU((uint8) Word, Address & 0xffff);
+					S9xSetPPUWithBus((uint8) Word, Address);
 				if (((Address + 1) & 0xff00) != 0x2100)
-					S9xSetPPU(Word >> 8, (Address + 1) & 0xffff);
+					S9xSetPPUWithBus(Word >> 8, Address + 1);
 				return;
 			}
 
 			if (o)
 			{
-				S9xSetPPU(Word >> 8, (Address + 1) & 0xffff);
+				S9xSetPPUWithBus(Word >> 8, Address + 1);
 				addCyclesInMemoryAccess;
-				S9xSetPPU((uint8) Word, Address & 0xffff);
+				S9xSetPPUWithBus((uint8) Word, Address);
 				addCyclesInMemoryAccess;
 				return;
 			}
 			else
 			{
-				S9xSetPPU((uint8) Word, Address & 0xffff);
+				S9xSetPPUWithBus((uint8) Word, Address);
 				addCyclesInMemoryAccess;
-				S9xSetPPU(Word >> 8, (Address + 1) & 0xffff);
+				S9xSetPPUWithBus(Word >> 8, Address + 1);
 				addCyclesInMemoryAccess;
 				return;
 			}
